@@ -1,4 +1,7 @@
 # Modding Cleanup
+[![ModDB](https://img.shields.io/badge/ModDB-Modding%20Cleanup-blue)](https://mods.vintagestory.at/moddingcleanup)
+
+**Download and updates:** https://mods.vintagestory.at/moddingcleanup
 
 When you remove a mod from a Vintage Story world, the save keeps the blocks and items it added. Blocks turn
 into white "?" blocks, items become black or invisible. **Modding Cleanup finds those leftovers and cleans them up**,
