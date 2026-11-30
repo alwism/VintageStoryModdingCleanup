@@ -1,0 +1,32 @@
+# Top-level editorconfig header
+root = true
+
+[*.cs]
+# Indentation & Spacing
+indent_style = space
+indent_size = 4
+tab_width = 4
+continuation_indent_size = 8
+max_line_length = 120
+insert_final_newline = true
+
+# Alignment
+csharp_align_consecutive_assignments = true
+csharp_align_consecutive_declarations = true
+
+# Wrapping & Line Breaks
+csharp_preserve_single_line_blocks = false
+csharp_preserve_single_line_statements = false
+
+# Braces Layout (Passt zu deinen BraceWrapping = false Einstellungen aus der Vorlage)
+csharp_new_line_before_open_brace = none
+csharp_new_line_before_else = false
+csharp_new_line_before_catch = false
+csharp_new_line_before_finally = false
+
+# Indent Switch Cases
+indent_switch_case_contents = true
+
+# Spaces
+csharp_space_after_cast = true
+csharp_space_after_not = true

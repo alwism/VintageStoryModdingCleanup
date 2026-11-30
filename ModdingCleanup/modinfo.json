@@ -1,0 +1,17 @@
+{
+  "$schema": "https://moddbcdn.vintagestory.at/schema/modinfo.latest.json",
+  "type": "Code",
+  "modid": "moddingcleanup",
+  "name": "Modding Cleanup",
+  "authors": [
+    "Livism"
+  ],
+  "description": "Finds and cleans up blocks and items left behind by removed mods. Server-side scanner, cache and autofire with an optional admin client UI.",
+  "version": "1.0.1",
+  "side": "Universal",
+  "requiredOnClient": false,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7"
+  }
+}
