@@ -7,7 +7,7 @@
     "Livism"
   ],
   "description": "Finds and cleans up blocks and items left behind by removed mods. Server-side scanner, cache and autofire with an optional admin client UI.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "side": "Universal",
   "requiredOnClient": false,
   "requiredOnServer": true,

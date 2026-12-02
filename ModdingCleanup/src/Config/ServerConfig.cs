@@ -17,7 +17,7 @@ namespace ModdingCleanup.Config;
 
 public sealed class ServerConfig : IVersionedConfig {
     /// <summary>Bump when the file layout changes. Older files are rewritten (new keys added) on load.</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     public ScannerSettings Scanner {
         get;
@@ -299,6 +299,27 @@ public sealed class AutofireSettings {
         set;
     } = 60;
 
+    /// <summary>
+    ///     Make a world backup (the game's own /genbackup, file in the Backups folder) before every run that changes
+    ///     something. The run waits until the backup file is complete.
+    /// </summary>
+    public bool BackupBeforeRun {
+        get;
+        set;
+    } = true;
+
+    /// <summary>The backup must be finished within this many seconds, otherwise the run is cancelled (see ContinueWithoutBackup).</summary>
+    public int BackupTimeoutSeconds {
+        get;
+        set;
+    } = 900;
+
+    /// <summary>When the backup cannot be made (hosted mode, timeout) run anyway. Off = the run is cancelled and nothing is changed.</summary>
+    public bool ContinueWithoutBackup {
+        get;
+        set;
+    } = false;
+
     /// <summary>Ask the engine to save the world when an autofire run has finished (makes sure the changes are on disk).</summary>
     public bool SaveWorldWhenFinished {
         get;
@@ -377,6 +398,15 @@ public sealed class NetworkSettings {
         get;
         set;
     } = 10;
+
+    /// <summary>
+    ///     While an authorized admin is working in this mod's windows, the server's AFK timer
+    ///     (KickClientsAfterAfkSeconds in serverconfig.json) is reset, so setting up rules does not get you kicked.
+    /// </summary>
+    public bool KeepAliveWhileUiOpen {
+        get;
+        set;
+    } = true;
 }
 
 public sealed class DiagnosticsSettings {

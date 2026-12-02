@@ -65,6 +65,7 @@ public sealed class Client : IDisposable {
         ) _capi.Gui.RegisterDialog(dialog);
 
         Commands.Register(_ctx);
+        new AfkKeepAlive(_ctx).Start();
         ConfigBridge.AfterSave = () => _ctx.Config.Reload();
         
         new HotkeyManager(_ctx).Register();

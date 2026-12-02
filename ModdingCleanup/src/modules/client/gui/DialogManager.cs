@@ -7,6 +7,7 @@ public sealed class DialogManager {
         ItemPicker = new ItemPickerDialog(ctx);
         Container = new ContainerDialog(ctx);
         DryRun = new DryRunDialog(ctx);
+        Suggest = new SuggestDialog(ctx);
         // windows can be moved over each other: keep the icon visibility up to date
         ctx.Capi.Event.RegisterGameTickListener(_ => RefreshIcons(), 150);
     }
@@ -21,7 +22,7 @@ public sealed class DialogManager {
 
     /// <summary>A window draws its item icons only while no open window that is in front of it overlaps it.</summary>
     public void RefreshIcons() {
-        CleanupDialog[] all = { Hub, ItemPicker, Container, DryRun };
+        CleanupDialog[] all = { Hub, ItemPicker, Container, DryRun, Suggest };
         foreach (CleanupDialog d in all) {
             if (!d.IsOpened() || !d.TryGetRect(out double x, out double y, out double w, out double h)) continue;
 
@@ -48,6 +49,9 @@ public sealed class DialogManager {
         get;
     }
     public DryRunDialog DryRun {
+        get;
+    }
+    public SuggestDialog Suggest {
         get;
     }
 

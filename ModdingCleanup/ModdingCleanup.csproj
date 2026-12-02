@@ -59,6 +59,11 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
         <None Include="assets\**\*" />
+        <None Remove="OLD.zip" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="assets\moddingcleanup\config\" />
     </ItemGroup>
 
 </Project>

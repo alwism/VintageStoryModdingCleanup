@@ -940,6 +940,69 @@ public sealed class SuggestResponse {
     } = new();
 }
 
+/// <summary>
+///     "I am working in the mod's windows" signal. Resets the server's AFK timer for this player (only honoured for
+///     authorized players and only when Network.KeepAliveWhileUiOpen is on).
+/// </summary>
+[ProtoContract]
+public sealed class ActivityPingRequest {
+    [ProtoMember(1)] public int Reserved {
+        get;
+        set;
+    }
+}
+
+/// <summary>One missing block or item code of the cache that no enabled rule handles yet. Kind: 0 = block, 1 = item.</summary>
+[ProtoContract]
+public sealed class MissingCodeDto {
+    [ProtoMember(1)] public int Kind {
+        get;
+        set;
+    }
+    [ProtoMember(2)] public string Code {
+        get;
+        set;
+    } = "";
+    [ProtoMember(3)] public string ModId {
+        get;
+        set;
+    } = "";
+    [ProtoMember(4)] public long Count {
+        get;
+        set;
+    }
+}
+
+/// <summary>Asks for the missing codes without a rule (for "Suggest replacements"). Admin only.</summary>
+[ProtoContract]
+public sealed class MissingCodesRequest {
+    [ProtoMember(1)] public int Reserved {
+        get;
+        set;
+    }
+}
+
+[ProtoContract]
+public sealed class MissingCodesResponse {
+    [ProtoMember(1)] public bool Ok {
+        get;
+        set;
+    }
+    [ProtoMember(2)] public string Message {
+        get;
+        set;
+    } = "";
+    [ProtoMember(3)] public List<MissingCodeDto> Codes {
+        get;
+        set;
+    } = new();
+    /// <summary>True when the cache has more codes than were sent.</summary>
+    [ProtoMember(4)] public bool Truncated {
+        get;
+        set;
+    }
+}
+
 /// <summary>Registers all message types in the one fixed order. Used by server AND client.</summary>
 public static class PacketRegistry {
     /// <summary>Hard upper bound for a config JSON string accepted from a client (characters).</summary>
@@ -977,6 +1040,9 @@ public static class PacketRegistry {
             .RegisterMessageType<HistoryPageRequest>()    // 27
             .RegisterMessageType<HistoryPageResponse>()   // 28
             .RegisterMessageType<SuggestRequest>()        // 29
-            .RegisterMessageType<SuggestResponse>();      // 30
+            .RegisterMessageType<SuggestResponse>()      // 30
+            .RegisterMessageType<ActivityPingRequest>()   // 31
+            .RegisterMessageType<MissingCodesRequest>()   // 32
+            .RegisterMessageType<MissingCodesResponse>(); // 33
     }
 }

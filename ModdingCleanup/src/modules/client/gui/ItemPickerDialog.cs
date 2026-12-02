@@ -30,6 +30,11 @@ public sealed class ItemPickerDialog : CleanupDialog {
     private int _page;
     private List<Entry> _results = new();
     private string _search = "";
+    private string _current = "";
+    private List<string> _similar = new();
+    private Dictionary<string, string> _tags = new();
+    private CodeSimilarity? _simBlocks;
+    private CodeSimilarity? _simAll;
 
     private sealed record Entry(string Code, string Name, string Lower);
 
@@ -40,17 +45,39 @@ public sealed class ItemPickerDialog : CleanupDialog {
     /// <summary>Row height (design units): the slot plus a little air.</summary>
     private static double RowH => StackIcons.Cell + 8;
 
-    /// <summary>Opens the picker. allowItems = false offers blocks only (replacement of a placed block).</summary>
-    public void Pick(bool allowItems, Action<string> onPick) {
+    /// <summary>
+    ///     Opens the picker. allowItems = false offers blocks only (replacement of a placed block).
+    ///     current = the replacement the rule has now: it is the first entry. similarTo = the code the rule matches:
+    ///     the registered codes that look most like it follow (same path in another domain first).
+    /// </summary>
+    public void Pick(bool allowItems, Action<string> onPick, string current = "", string similarTo = "") {
         _allowItems = allowItems;
         _onPick = onPick;
         _search = "";
         _page = 0;
         EnsureCodes();
+        _current = current;
+        _similar = Similar(allowItems).Best(similarTo, 12);
+        _similar.RemoveAll(c => c == current);
+        _tags = new Dictionary<string, string>();
+        if (current.Length > 0) _tags[current] = Msg.T("picker-tag-current");
+        foreach (string c in _similar) _tags[c] = Msg.T("picker-tag-similar");
         Filter();
         if (IsOpened()) TryClose();
         TryOpen();
     }
+
+    /// <summary>The most similar registered code for a missing one, or null. Used to pre-fill a new replacement.</summary>
+    public string? BestMatch(bool allowItems, string sourceCode) {
+        EnsureCodes();
+        List<string> best = Similar(allowItems).Best(sourceCode, 1);
+        return best.Count > 0 ? best[0] : null;
+    }
+
+    private CodeSimilarity Similar(bool allowItems) =>
+        allowItems
+            ? _simAll ??= new CodeSimilarity(_items!.Concat(_blocks!).Select(e => e.Code).ToList())
+            : _simBlocks ??= new CodeSimilarity(_blocks!.Select(e => e.Code).ToList());
 
     private void EnsureCodes() {
         _blocks ??= Collect(capi.World.Blocks.Where(b => b != null && !b.IsMissing).Cast<CollectibleObject>());
@@ -89,7 +116,17 @@ public sealed class ItemPickerDialog : CleanupDialog {
     private void Filter() {
         IEnumerable<Entry> source = _allowItems ? _items!.Concat(_blocks!).OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase) : _blocks!;
         string[] words = _search.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        _results = words.Length == 0 ? source.ToList() : source.Where(e => words.All(w => e.Lower.Contains(w))).ToList();
+        List<Entry> matched = words.Length == 0 ? source.ToList() : source.Where(e => words.All(w => e.Lower.Contains(w))).ToList();
+
+        // current replacement first, then the similar codes, then everything else (in name order)
+        var top = new List<Entry>();
+        var byCode = new Dictionary<string, Entry>();
+        foreach (Entry e in matched) byCode.TryAdd(e.Code, e);
+        if (_current.Length > 0 && byCode.TryGetValue(_current, out Entry? cur)) top.Add(cur);
+        foreach (string code in _similar)
+            if (byCode.TryGetValue(code, out Entry? e)) top.Add(e);
+
+        _results = top.Count == 0 ? matched : top.Concat(matched.Where(e => !top.Contains(e))).ToList();
         _page = 0;
     }
 
@@ -161,7 +198,9 @@ public sealed class ItemPickerDialog : CleanupDialog {
 
             // in-game name on top, the code (what rules store) below it
             double textX = 4 + cell + 12;
-            double textW = Width - textX - 12;
+            bool tagged = _tags.TryGetValue(shown[i].Code, out string? tag);
+            double textW = Width - textX - 12 - (tagged ? 96 : 0);
+            if (tagged) Gfx.TextCell(cr, UiKit.Dim, tag!, Width - 108, ry + rowH / 2 - 9, 96);
             Gfx.TextCell(cr, UiKit.Font, shown[i].Name, textX, ry + rowH / 2 - 9, textW);
             Gfx.TextCell(cr, UiKit.Dim, shown[i].Code, textX, ry + rowH / 2 + 10, textW);
         }

@@ -31,6 +31,16 @@ public static class ConfigBridge {
 
     public static bool Registered { get; private set; }
 
+    /// <summary>
+    ///     The game cannot unload a mod assembly, so static state survives leaving a world and joining another one in the
+    ///     same game session. Called from Dispose so the next StartPre registers again with a fresh manager.
+    /// </summary>
+    public static void Reset() {
+        Registered = false;
+        AfterSave = null;
+        _manager = null;
+    }
+
     public static void Register(ICoreAPI api) {
         if (Registered) return;
         var log = new ModLog(api.Logger, "client");

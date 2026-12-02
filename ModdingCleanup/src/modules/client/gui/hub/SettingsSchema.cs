@@ -50,6 +50,9 @@ public static class SettingsSchema {
         new("Autofire.TimeBudgetMsPerTick", FieldKind.Double, 0.1, 20, 0.5),
         new("Autofire.ColumnLoadTimeoutSeconds", FieldKind.Int, 5, 3600, 5),
         new("Autofire.SaveWorldWhenFinished", FieldKind.Bool, 0, 0, 0),
+        new("Autofire.BackupBeforeRun", FieldKind.Bool, 0, 0, 0),
+        new("Autofire.BackupTimeoutSeconds", FieldKind.Int, 10, 86400, 30),
+        new("Autofire.ContinueWithoutBackup", FieldKind.Bool, 0, 0, 0),
         new("Autofire.Backoff.Enabled", FieldKind.Bool, 0, 0, 0),
         new("Autofire.Backoff.TickTimeThresholdMs", FieldKind.Double, 5, 1000, 5),
         new("Autofire.Backoff.CooldownMultiplier", FieldKind.Double, 1, 100, 0.5),
@@ -79,6 +82,7 @@ public static class SettingsSchema {
 
     public static readonly FieldDef[] General = {
         new("Network.MaxRequestsPerSecondPerPlayer", FieldKind.Int, 1, 100, 1),
+        new("Network.KeepAliveWhileUiOpen", FieldKind.Bool, 0, 0, 0),
         new("Diagnostics.VerboseLogging", FieldKind.Bool, 0, 0, 0)
     };
 

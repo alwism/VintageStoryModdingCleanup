@@ -57,6 +57,12 @@ public sealed class FilterField {
     /// <summary>Asks for the suggestions of the current text (no-op when that text was already asked for).</summary>
     public void Sync() => Send(Text);
 
+    /// <summary>Asks again even for the same text: the cache grows while the scan runs, so the answer changes.</summary>
+    public void Refresh() {
+        _requested = "\u0001";
+        Send(Text);
+    }
+
     /// <summary>Sets the text from code (the clear button) and asks for matching suggestions at once.</summary>
     public void SetText(string text) {
         Text = text;

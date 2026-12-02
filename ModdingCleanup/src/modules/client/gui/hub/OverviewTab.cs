@@ -297,7 +297,7 @@ public sealed class OverviewTab : HubTabView {
         string scan = r.ScanState ?? "";
         string af = r.AutofireState ?? "";
         if (scan == "Failed" || af == "Failed") return (Icons.Red, Msg.T("ov-status-error"), Msg.T("ov-status-error-detail"));
-        if (af is "Running" or "Planning")
+        if (af is "Running" or "Planning" or "WaitingForBackup")
             return (Icons.Yellow, Msg.T("ov-status-autofire"), Msg.T("ov-status-autofire-detail", r.AutofireChangesDone));
         if (af == "Paused") return (Icons.Orange, Msg.T("ov-status-paused"), Msg.T("ov-status-paused-detail"));
         if (scan == "Running")

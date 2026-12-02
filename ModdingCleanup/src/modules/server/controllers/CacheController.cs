@@ -72,13 +72,17 @@ public sealed class CacheController {
 
     /// <summary>Filter suggestions (codes, mod ids, container types). The list is cached for a short time.</summary>
     public List<string> Suggest(string text, int max) {
-        if (_labels == null || DateTime.UtcNow - _labelsAtUtc > TimeSpan.FromSeconds(15)) {
+        if (_labels == null || DateTime.UtcNow - _labelsAtUtc > TimeSpan.FromSeconds(5)) {
             _labels = Read(c => CacheTableRepository.DistinctLabels(c, 5000));
             _labelsAtUtc = DateTime.UtcNow;
         }
 
         return Suggestions.Match(_labels, text, max);
     }
+
+    /// <summary>Distinct missing block / item codes with counts (see CacheTableRepository.MissingCodes).</summary>
+    public List<MissingCodeRow> MissingCodes(int limitPerKind) =>
+        Read(c => CacheTableRepository.MissingCodes(c, limitPerKind));
 
     public List<MissingBlockRow> BlocksInChunk(int cx, int cz) =>
         Read(c => MissingBlockRepository.ListChunk(c, cx, cz));

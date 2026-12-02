@@ -27,6 +27,8 @@ public static class ServerNetwork {
         channel.SetMessageHandler<DefaultsGetRequest>((from, r) => DefaultsHandler.Get(ctx, from));
         channel.SetMessageHandler<DefaultsDecideRequest>((from, r) => DefaultsHandler.Decide(ctx, from, r));
         channel.SetMessageHandler<HistoryPageRequest>((from, r) => HistoryPageHandler.Handle(ctx, from, r));
+        channel.SetMessageHandler<ActivityPingRequest>((from, r) => ActivityPingHandler.Handle(ctx, from, r));
+        channel.SetMessageHandler<MissingCodesRequest>((from, r) => MissingCodesHandler.Handle(ctx, from, r));
         channel.SetMessageHandler<SuggestRequest>((from, r) => SuggestHandler.Handle(ctx, from, r));
     }
 }

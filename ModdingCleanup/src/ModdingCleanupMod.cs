@@ -28,6 +28,7 @@ public sealed class ModdingCleanup : ModSystem {
     public override void Dispose() {
         _server?.Dispose();
         _client?.Dispose();
+        ConfigBridge.Reset();
         base.Dispose();
     }
 }

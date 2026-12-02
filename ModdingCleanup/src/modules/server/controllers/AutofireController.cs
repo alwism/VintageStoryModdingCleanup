@@ -32,6 +32,7 @@ public sealed class AutofireController {
     private readonly TickMonitor _monitor = new();
     private readonly RuleController _rules;
 
+    private readonly BackupService _backup;
     private readonly ICoreServerAPI _sapi;
     private readonly ScanService _scan;
     private readonly List<WorkItem> _work = new();
@@ -69,6 +70,7 @@ public sealed class AutofireController {
         _cache = cache;
         _history = history;
         _rules = rules;
+        _backup = new BackupService(sapi, log);
     }
 
     public AutofireState State {
@@ -109,7 +111,8 @@ public sealed class AutofireController {
 
     /// <summary>Starts a run. Requires a finished whole-map scan unless force is true. Returns a user message.</summary>
     public string Start(string actor, bool force) {
-        if (State is AutofireState.Running or AutofireState.Planning or AutofireState.Paused)
+        if (State is AutofireState.Running or AutofireState.Planning or AutofireState.Paused
+            or AutofireState.WaitingForBackup)
             return Msg.T("autofire-already-running");
         if (!_cache.Available) return Msg.T("scan-not-ready");
         if (_rules.Rules.IsEmpty) return Msg.T("autofire-no-rules");
@@ -129,6 +132,7 @@ public sealed class AutofireController {
             return Msg.T("autofire-not-running");
 
         _planGeneration++;
+        _backup.Cancel();
         _columns.Clear();
         _work.Clear();
         FinishCurrentColumnState(false);
@@ -190,10 +194,45 @@ public sealed class AutofireController {
             return;
         }
 
+        if (_config.Current.Autofire.BackupBeforeRun) {
+            State = AutofireState.WaitingForBackup;
+            _message = Msg.T("autofire-backup-waiting");
+            _backup.Begin(_clock.ElapsedMilliseconds, _config.Current.Autofire.BackupTimeoutSeconds);
+            _log.Info($"Autofire by {_actor}: {keys.Count} chunk column(s) planned, waiting for the backup.");
+            return;
+        }
+
+        StartRunning(keys.Count);
+    }
+
+    private void StartRunning(int columns) {
         State = AutofireState.Running;
         _message = Msg.T("autofire-running");
         _nextBatchAtMs = _clock.ElapsedMilliseconds;
-        _log.Info($"Autofire started by {_actor}: {keys.Count} chunk column(s) planned.");
+        _log.Info($"Autofire started by {_actor}: {columns} chunk column(s) planned.");
+    }
+
+    /// <summary>Waits for the backup; starts the run when it is done, or cancels / continues when it failed.</summary>
+    private void PollBackup() {
+        BackupState state = _backup.Poll(_clock.ElapsedMilliseconds);
+        if (state == BackupState.Running) return;
+
+        if (state == BackupState.Done) {
+            _log.Info(_backup.Message);
+            StartRunning((int) _columnsTotal);
+            return;
+        }
+
+        if (_config.Current.Autofire.ContinueWithoutBackup) {
+            _log.Warn("Backup failed, continuing because Autofire.ContinueWithoutBackup is on: " + _backup.Message);
+            StartRunning((int) _columnsTotal);
+            return;
+        }
+
+        _columns.Clear();
+        _work.Clear();
+        _cache.ClearAutofireState();
+        Fail(Msg.T("autofire-backup-failed", _backup.Message));
     }
 
     // ------------------------------------------------------------------ tick
@@ -217,6 +256,11 @@ public sealed class AutofireController {
                 BeginPlanning();
             }
 
+            return;
+        }
+
+        if (State == AutofireState.WaitingForBackup) {
+            PollBackup();
             return;
         }
 
@@ -244,6 +288,13 @@ public sealed class AutofireController {
     /// </summary>
     public bool Armed => _config.Current.Autofire.Enabled && _config.Current.Autofire.AutoStartAfterScan &&
                          !_rules.Rules.IsEmpty;
+
+    /// <summary>
+    ///     "Planned" (yellow in the ESP): rules exist and autofire is switched on in the config OR a run was started by hand
+    ///     (waiting, planning, running, paused). It does not depend on the current batch.
+    /// </summary>
+    public bool PlanningActive => _config.Current.Autofire.Enabled || State is AutofireState.WaitingForScan
+        or AutofireState.Planning or AutofireState.Running or AutofireState.Paused or AutofireState.WaitingForBackup;
 
     private const long WatchIntervalMs = 10_000;
 

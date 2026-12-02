@@ -29,6 +29,7 @@ public static class ClientNetwork {
         channel.SetMessageHandler<ContainerOpenResponse>(r => ctx.Dialogs.Container.OnOpen(r));
         channel.SetMessageHandler<ContainerEditResponse>(r => ctx.Dialogs.Container.OnEdit(r));
         channel.SetMessageHandler<HistoryPageResponse>(r => ctx.Dialogs.Hub.OnHistoryPage(r));
+        channel.SetMessageHandler<MissingCodesResponse>(r => ctx.Dialogs.Suggest.OnCodes(r));
         channel.SetMessageHandler<SuggestResponse>(r => ctx.Dialogs.Hub.OnSuggest(r));
         
         // ESP

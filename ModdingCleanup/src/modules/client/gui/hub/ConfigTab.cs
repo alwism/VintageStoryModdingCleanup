@@ -91,6 +91,38 @@ public sealed class ConfigTab : HubTabView {
         Hub.Show(HubTab.Config);
     }
 
+    /// <summary>
+    ///     Adds the accepted suggestions as ExactCode / Replace rules (skips a code that already has such a rule).
+    ///     Returns how many were added, or -1 when the rules are not loaded yet. Nothing is saved: the rules are shown
+    ///     in the list and need "Save and apply" like every other edit.
+    /// </summary>
+    public int AddSuggestedRules(IEnumerable<(bool IsItem, string Code, string Replace)> suggestions) {
+        if (!_rulesLoaded) return -1;
+
+        int added = 0;
+        foreach ((bool isItem, string code, string replace) in suggestions) {
+            string target = isItem ? "Item" : "Block";
+            if (_rules.Exists(r => r.Target == target && r.Match == "ExactCode" &&
+                                   string.Equals(r.Value, code, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            _rules.Add(new RuleEdit {
+                Target = target,
+                Match = "ExactCode",
+                Value = code,
+                Action = "Replace",
+                ReplaceWith = replace,
+                Comment = "suggested"
+            });
+            added++;
+        }
+
+        _sub = Rules;
+        if (added > 0) _rulePage = (_rules.Count - 1) / _rulesPerPage;
+        Hub.Show(HubTab.Config);
+        return added;
+    }
+
     private void AdoptPending() {
         if (_pendingRule == null) return;
 
@@ -433,10 +465,10 @@ public sealed class ConfigTab : HubTabView {
 
         // column captions
         c.Txt(Msg.T("rules-col-target"), UiKit.Dim, UiKit.R(x + 40, y, 80, 20));
-        c.Txt(Msg.T("rules-col-match"), UiKit.Dim, UiKit.R(x + 132, y, 110, 20));
-        c.Txt(Msg.T("rules-col-value"), UiKit.Dim, UiKit.R(x + 250, y, 170, 20));
-        c.Txt(Msg.T("rules-col-action"), UiKit.Dim, UiKit.R(x + 424, y, 90, 20));
-        c.Txt(Msg.T("rules-col-replace"), UiKit.Dim, UiKit.R(x + 518, y, 130, 20));
+        c.Txt(Msg.T("rules-col-match"), UiKit.Dim, UiKit.R(x + 124, y, 104, 20));
+        c.Txt(Msg.T("rules-col-value"), UiKit.Dim, UiKit.R(x + 232, y, 200, 20));
+        c.Txt(Msg.T("rules-col-action"), UiKit.Dim, UiKit.R(x + 436, y, 84, 20));
+        c.Txt(Msg.T("rules-col-replace"), UiKit.Dim, UiKit.R(x + 524, y, 130, 20));
         y += 22;
 
         var icons = new StackIcons(Ctx.Capi, _rulesPerPage, Hub);
@@ -456,29 +488,36 @@ public sealed class ConfigTab : HubTabView {
             Post.Add(composer => composer.GetSwitch("re" + index)?.SetValue(rule.Enabled));
             c.Hover(Msg.T("rules-enabled-hover"), x, cy, 34, 30);
 
-            c.AddChoice("rt" + i, x + 40, cy, 88, TargetIds, targetNames, rule.Target, v => {
+            c.AddChoice("rt" + i, x + 40, cy, 80, TargetIds, targetNames, rule.Target, v => {
                 rule.Target = v;
                 Touch();
             });
-            c.AddChoice("rm" + i, x + 132, cy, 114, MatchIds, matchNames, rule.Match, v => {
+            c.AddChoice("rm" + i, x + 124, cy, 104, MatchIds, matchNames, rule.Match, v => {
                 rule.Match = v;
                 // keep the value consistent: a mod id rule needs the domain only
                 if (v == "ModId" && rule.Value.Contains(':')) rule.Value = rule.Value.Substring(0, rule.Value.IndexOf(':'));
                 Rebuild();
             });
-            c.AddTextInput(UiKit.R(x + 250, cy, 170, 28), t => {
+            c.AddTextInput(UiKit.R(x + 232, cy, 200, 28), t => {
                 rule.Value = t.Trim();
                 Touch();
             }, UiKit.Font, "rv" + i);
+            c.Hover(rule.Value, x + 232, cy, 200, 28, 480); // the box is narrow: the full text is in the tooltip
             Post.Add(composer => composer.GetTextInput("rv" + index)?.SetValue(rule.Value));
-            c.AddChoice("ra" + i, x + 424, cy, 90, ActionIds, actionNames, rule.Action, v => {
+            c.AddChoice("ra" + i, x + 436, cy, 84, ActionIds, actionNames, rule.Action, v => {
                 rule.Action = v;
+                // a new replacement: offer the most similar registered code (same path in another domain first)
+                if (v == "Replace" && rule.ReplaceWith.Length == 0 && rule.Match == "ExactCode") {
+                    string? best = Ctx.Dialogs.ItemPicker.BestMatch(rule.Target == "Item", rule.Value);
+                    if (best != null) rule.ReplaceWith = best;
+                }
+
                 Rebuild();
             });
 
             if (rule.Action == "Replace") {
                 // the replacement in an inventory-style slot with the game's own icon, so it is recognizable without reading
-                double sx = x + 518;
+                double sx = x + 524;
                 StackIcons.SlotBackground(c, sx, y + 2, cell);
                 bool known = icons.Add(c, sx + cell / 2, y + 2 + cell / 2, rule.ReplaceWith, 1, rule.Target == "Item" ? -1 : 0);
                 if (!known && rule.ReplaceWith.Length > 0) {
@@ -487,26 +526,27 @@ public sealed class ConfigTab : HubTabView {
                 }
 
                 double tx = sx + cell + 4;
-                c.AddTextInput(UiKit.R(tx, cy, 90, 28), t => {
+                c.AddTextInput(UiKit.R(tx, cy, 100, 28), t => {
                     rule.ReplaceWith = t.Trim();
                     Touch();
                 }, UiKit.Font, "rr" + i);
+                c.Hover(rule.ReplaceWith, tx, cy, 100, 28, 480);
                 Post.Add(composer => composer.GetTextInput("rr" + index)?.SetValue(rule.ReplaceWith));
-                c.IconButton(tx + 94, cy, 28, 28, IconKind.List, Icons.White, Msg.T("rules-pick-hover"), () => {
+                c.IconButton(tx + 104, cy, 28, 28, IconKind.List, Icons.White, Msg.T("rules-pick-hover"), () => {
                     // A placed block can only be replaced by a block; a stack in a container by an item or a block.
                     Ctx.Dialogs.ItemPicker.Pick(rule.Target == "Item", code => {
                         rule.ReplaceWith = code;
                         rule.Action = "Replace";
                         Rebuild();
-                    });
+                    }, rule.ReplaceWith, rule.Match == "ExactCode" ? rule.Value : "");
                     return true;
                 });
             }
 
             string problem = Problem(rule);
             if (problem.Length > 0) {
-                c.AddIcon(IconKind.Warning, UiKit.R(x + 700, cy + 4, 20, 20), Icons.Orange);
-                c.Hover(problem, x + 698, cy, 24, 30);
+                c.AddIcon(IconKind.Warning, UiKit.R(x + 704, cy + 4, 20, 20), Icons.Orange);
+                c.Hover(problem, x + 702, cy, 24, 30);
             }
 
             c.IconButton(x + 724, cy, 28, 28, IconKind.Trash, Icons.Red, Msg.T("rules-delete-hover"), () => {
@@ -522,6 +562,10 @@ public sealed class ConfigTab : HubTabView {
             _rules.Add(new RuleEdit());
             _rulePage = (_rules.Count - 1) / _rulesPerPage;
             Rebuild();
+            return true;
+        });
+        c.TextButton(x + 176, fy, 196, 28, Msg.T("gui-rules-suggest"), Msg.T("rules-suggest-hover"), () => {
+            Ctx.Dialogs.Suggest.Open();
             return true;
         });
         c.Pager(x + 380, fy, 360, Msg.T("gui-page-simple", _rulePage + 1, pages, _rules.Count), d => {

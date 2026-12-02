@@ -55,7 +55,7 @@ public static class EspHandler {
 
             foreach (EspResponse packet in EspView.Build(blocks, containers, pos.X, pos.Y, pos.Z,
                          s.EspMaxEntriesPerClient, s.EspMaxEntriesPerPacket, request.Sequence,
-                         ctx.Config.Current.Autofire.Enabled ? ctx.Rules.Rules : null))
+                         ctx.Autofire?.PlanningActive == true ? ctx.Rules.Rules : null))
                 ctx.Channel.SendPacket(packet, from);
         } catch (Exception ex) {
             ctx.Log.Warn("ESP data failed: " + ex.Message);

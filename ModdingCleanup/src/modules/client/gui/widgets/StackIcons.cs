@@ -87,17 +87,25 @@ public sealed class StackIcons {
     public void Render() {
         double scale = Gfx.Scale;
         foreach (Icon i in _icons) {
-            _capi.Render.RenderItemstackToGui(i.Slot, i.Marker.renderX + i.Marker.OuterWidth / 2,
-                i.Marker.renderY + i.Marker.OuterHeight / 2, 100, (float) (i.Size * scale * Fit), ColorUtil.WhiteArgb, true, false,
+            double cx = i.Marker.renderX + i.Marker.OuterWidth / 2;
+            double cy = i.Marker.renderY + i.Marker.OuterHeight / 2;
+
+            // Some blocks (ladders, beds) bring their own offset and scale and would stick out of the slot: clip every
+            // icon to its cell. The game's scissor origin is the bottom left corner.
+            double half = (System.Math.Max(Cell, i.Size + 4) - 2) * scale / 2;
+            _capi.Render.GlScissor((int) (cx - half), (int) (_capi.Render.FrameHeight - (cy + half)), (int) (half * 2), (int) (half * 2));
+            _capi.Render.GlScissorFlag(true);
+            _capi.Render.RenderItemstackToGui(i.Slot, cx, cy, 100, (float) (i.Size * scale * Fit), ColorUtil.WhiteArgb, true, false,
                 i.ShowCount);
+            _capi.Render.GlScissorFlag(false);
         }
     }
 
     /// <summary>
     ///     The game draws an item about 1.25 times wider than the size it is given (measured in-game: size 32 filled a 40
-    ///     cell). The sizes in design units are the VISIBLE size, so Render divides that out.
+    ///     cell; 0.74 leaves a little air so that bigger models fit). The sizes in design units are the VISIBLE size, so Render divides that out.
     /// </summary>
-    private const double Fit = 0.8;
+    private const double Fit = 0.74;
 
     private readonly List<Icon> _icons = new();
 

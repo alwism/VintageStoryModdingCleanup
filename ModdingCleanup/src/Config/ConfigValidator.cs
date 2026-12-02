@@ -61,6 +61,7 @@ public static class ConfigValidator {
             Dbl(e, "Autofire.TimeBudgetMsPerTick", a.TimeBudgetMsPerTick, 0.1, 20);
             Backoff(e, "Autofire.Backoff", a.Backoff);
             Int(e, "Autofire.ColumnLoadTimeoutSeconds", a.ColumnLoadTimeoutSeconds, 5, 3600);
+            Int(e, "Autofire.BackupTimeoutSeconds", a.BackupTimeoutSeconds, 10, 86400);
         }
 
         if (c.SearchAndDestroy == null) e.Add("SearchAndDestroy: section is missing or null.");

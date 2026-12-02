@@ -1,9 +1,6 @@
 # Modding Cleanup
-[![ModDB](https://img.shields.io/badge/ModDB-Modding%20Cleanup-blue)](https://mods.vintagestory.at/moddingcleanup)
 
-**Download and updates:** https://mods.vintagestory.at/moddingcleanup
-
-When you remove a mod from a Vintage Story world, the save keeps the blocks and items it added. Blocks turn
+When you remove a mod from a Vintage Story world, the save keeps entries for the blocks and items it added. Blocks turn
 into white "?" blocks, items become black or invisible. **Modding Cleanup finds those leftovers and cleans them up**,
 by hand or automatically.
 
@@ -12,10 +9,22 @@ by hand or automatically.
   container view). Everything the scanner and autofire do runs from the server config alone, no admin has to be online.
 - Permission: server admins, or players who have the `cleanup` privilege (see `/help player` and `/help role` in game).
 
+## Contents
+
+[What it does](#what-it-does) | [Quick start](#quick-start) | [Your first cleanup](#your-first-cleanup-walkthrough) | [Hotkeys](#hotkeys-client-rebindable) | [Commands](#commands) | [Configuration](#configuration) | [Settings reference](#settings-reference) | [Safety](#safety) | [Troubleshooting](#troubleshooting-and-faq) | [Limits](#limits) | [Building](#building)
+
+## How it works
+
+1. The **scanner** reads the saved map and lists everything that belongs to a mod that is no longer loaded. The game
+   itself marks these as "missing" when the world loads; the scanner collects them into a cache.
+2. You write **rules**: for a whole mod (mod id) or one exact code, choose Remove, Replace or Skip.
+3. A **dry run** shows what would happen. Autofire then applies the rules in small batches, after a world backup, and
+   every change is written to the **history**.
+
 ## What it does
 
 **Scanner (server).** Reads the whole map from the save in the background and builds a cache of what is missing:
-missing blocks, containers that hold missing items (with slot and item), and leftovers of missing mods. Chunks are not
+missing blocks and containers that hold missing items (with slot and item). Chunks are not
 kept loaded. The scan is protected against lag: a time budget per tick, batches, a cooldown and automatic back-off when
 the server tick time rises. The cache is a SQLite file that survives restarts and is updated while players play (block
 changes, container use, chunk loads). Scan status is logged every 5 minutes (configurable).
@@ -46,7 +55,7 @@ watching for new findings.
   that caused it), stored in a form that can be undone later. Retention is configurable.
 - Autofire is **off by default**. Turn it on in the config once your rules look right.
 
-**Handbook.** An in-game handbook category "Modding Cleanup" explains setup and safe use.
+**Handbook.** An in-game handbook category "Modding Cleanup" has 11 short pages in simple language (quick start, finding leftovers, ESP, container view, rules, autofire, safety, settings and commands, a glossary, problems). Special words are links to the glossary, and default values are written next to the settings they belong to.
 
 ## Quick start
 
@@ -54,9 +63,22 @@ watching for new findings.
    Remove older `moddingcleanup_*.zip` files; after updating, restart the game once.
 2. Start the server. The scan starts by itself (`/mcl scan status`, `/mcl cache stats`).
 3. In game as admin press **F6** to open the hub (or `.mcl open`). Turn on ESP with **F7**.
-4. Look at what was found. Make sure you have a backup of the world.
+4. Look at what was found. Autofire makes a world backup before every run (setting `Autofire.BackupBeforeRun`); make your own backup too if you can.
 5. Create rules (Config > Rules, or "create rule from this cache entry" in the cache viewer), run
    `/mcl autofire dryrun`, then enable autofire in Config > Autofire.
+
+## Your first cleanup (walkthrough)
+
+1. Remove the old mod from the Mods folder. Start the server with the old world and let the scan finish
+   (`/mcl scan status`, or the Overview tab).
+2. Check what was found: `/mcl cache stats`, F7 for ESP, or the Cache tab.
+3. Config > Rules > **Suggest replacements**: the mod lists every missing code without a rule and the most similar
+   loaded block or item. Untick wrong suggestions and add the rest. For things that should just disappear, add a rule
+   with Match = Mod id and Action = Remove. Exceptions get an exact-code rule, which always wins.
+4. **Save and apply** (rules count only after that).
+5. **Dry run** and read the numbers.
+6. Start autofire (Overview, or enable it in Config > Autofire). It makes a backup first, then works in batches.
+7. Check the History tab and walk around with ESP on. Start with one mod, then do the next.
 
 ## Hotkeys (client, rebindable)
 
@@ -102,6 +124,18 @@ mod's windows, on by default).
 Data is stored in `VintagestoryData/ModData/moddingcleanup/<world>/`: `cache.sqlite` (can be deleted, it is rebuilt)
 and `history.sqlite` (the permanent change log; keep it).
 
+## Settings reference
+
+| Area | Main settings (defaults) |
+| --- | --- |
+| Scanner | time per tick (2 ms), chunks per batch (8), cooldown, back-off, status log interval, area radius and server cap |
+| Autofire | `Enabled` (off), batch size (50), cooldown (1000 ms), time per tick, `BackupBeforeRun` (on), `BackupTimeoutSeconds` (900), `ContinueWithoutBackup` (off) |
+| History | retention 90 days, 1,000,000 rows, purge interval |
+| Search and destroy | ESP limits per client, container max slots, `RemoteOpenAnyContainer` (on) |
+| Network | rate limits, `KeepAliveWhileUiOpen` (on) |
+
+The in-game handbook has the same overview.
+
 ## Safety
 
 - **Back up your world** before enabling autofire or editing containers.
@@ -110,22 +144,28 @@ and `history.sqlite` (the permanent change log; keep it).
 - Every change by autofire or by an admin in the container view is in the history.
 - The mod only handles leftovers of mods that are not loaded; it does not touch normal blocks, items or entities.
 - Admin container edits work on the data level and do not go through the normal interaction flow. Some engine events
-  may still fire, and other mods that listen to them can still see them (see `docs/API_RISKS.md`).
+  may still fire, and other mods that listen to them can still see them.
+
+## Troubleshooting and FAQ
+
+- **The hub does not open.** Server and client need the same version. Delete older `moddingcleanup_*.zip` files and
+  restart the game. Check `/mcl perm`.
+- **Nothing is found.** Wait for the scan, check that the mod was really removed, use `/mcl probe` on a "?" block, and
+  try `/mcl scan area`.
+- **Autofire waits or reports a failed backup.** Check the Backups folder and free disk space. Hosted servers cannot
+  run `/genbackup`; only turn the backup off if you have another one.
+- **A change does not apply.** Settings and rules count only after Save and apply (orange text with * marks pending).
+- **Yellow in ESP.** A rule exists and autofire is on or a run is active.
+- **A removed mod is installed again.** Remove its rules first, or autofire will delete its blocks. Automatic
+  detection is planned.
+- **The server lags during a scan.** Lower the time per tick or chunks per batch.
 
 ## Limits
 
-- There is no admin world-map layer and leftover entities are not handled. Undo/restore from the history is not implemented yet (the history already stores
-  old and new values for it).
+- No admin no player inventories. Undo/restore from the history is not
+  implemented yet (the history already stores old and new values for it); use the automatic backup.
 - Very large worlds take hours to scan (the scan is deliberately slow to protect the tick rate). Progress is kept
   across restarts.
-- Languages: English and German.
-
-## Building
-
-Rider or `dotnet build` with the Vintage Story mod template (.NET 10). The `.csproj` points to the game's
-`VintagestoryAPI.dll`, `VSSurvivalMod.dll`, `VSEssentials.dll` and `VSCreativeMod.dll` with `HintPath` entries: change
-those paths to your own game folder first. The mod zip is produced by the CakeBuild project. Source layout and design
-notes are in `docs/`.
 
 ## Credits and AI disclosure
 

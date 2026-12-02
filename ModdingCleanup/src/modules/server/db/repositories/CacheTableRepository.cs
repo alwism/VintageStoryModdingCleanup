@@ -115,4 +115,22 @@ SELECT 1, x, y, z, item_code, mod_id, container_type, slot_index, stack_size, it
         while (r.Read()) list.Add(r.GetString(0));
         return list;
     }
+
+    /// <summary>Distinct missing block codes and item codes with their counts, most frequent first, capped per kind.</summary>
+    public static List<MissingCodeRow> MissingCodes(SqliteConnection conn, int limitPerKind) {
+        var list = new List<MissingCodeRow>();
+        (int Kind, string Sql)[] queries = {
+            (0, "SELECT block_code, mod_id, COUNT(*) AS n FROM missing_block GROUP BY block_code, mod_id ORDER BY n DESC, block_code LIMIT $lim"),
+            (1, "SELECT item_code, mod_id, COUNT(*) AS n FROM container_item GROUP BY item_code, mod_id ORDER BY n DESC, item_code LIMIT $lim")
+        };
+        foreach ((int kind, string sql) in queries) {
+            using SqliteCommand cmd = conn.CreateCommand();
+            cmd.CommandText = sql;
+            cmd.Parameters.AddWithValue("$lim", limitPerKind);
+            using SqliteDataReader r = cmd.ExecuteReader();
+            while (r.Read()) list.Add(new MissingCodeRow(kind, r.GetString(0), r.GetString(1), r.GetInt64(2)));
+        }
+
+        return list;
+    }
 }

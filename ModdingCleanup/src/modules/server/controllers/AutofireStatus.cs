@@ -7,7 +7,8 @@ public enum AutofireState {
     Running,
     Paused,
     Finished,
-    Failed
+    Failed,
+    WaitingForBackup
 }
 
 /// <summary>Plain snapshot of the autofire run for commands and the progress packet.</summary>

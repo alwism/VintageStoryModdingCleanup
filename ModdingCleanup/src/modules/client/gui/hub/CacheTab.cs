@@ -75,6 +75,7 @@ public sealed class CacheTab : HubTabView {
 
         _lastAutoReloadMs = now;
         Request();
+        _filter.Refresh(); // the suggestions follow the growing cache
     }
 
     public void OnSuggest(SuggestResponse r, GuiComposer? composer) =>
